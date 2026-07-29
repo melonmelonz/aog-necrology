@@ -149,6 +149,13 @@ focus visible, reduced-motion respected.
   `data/extracted/{year}.json`) — regenerate them.
 - Never paraphrase obituary text anywhere; the value is faithful transcription.
 - Commit messages: what changed and why; co-author trailer if AI-assisted.
+- **Git/GitHub is agent-run end to end** (per Kit, 2026-07-09): the agent
+  creates the branch, commits, pushes, opens the PR (`gh pr create` —
+  immediately after every push, never leave a pushed branch PR-less), merges
+  it (`gh pr merge --merge --delete-branch`), syncs `main`, and prunes stale
+  branches. Don't hand these steps back to the human. Destructive/history-
+  rewriting operations (force-push, reset, deleting unmerged work) still
+  require explicit confirmation.
 
 ## Current state
 

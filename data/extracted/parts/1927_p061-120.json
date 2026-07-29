@@ -76,31 +76,5 @@
     "confidence": "high",
     "confidence_notes": null,
     "needs_vision": false
-  },
-  {
-    "last_name": "Bishop",
-    "first_name": "Hoel",
-    "middle_name": "Smith",
-    "name_raw": "HOEL SMITH BISHOP",
-    "class_year": null,
-    "class_label": null,
-    "cullum_number": null,
-    "date_of_death": null,
-    "date_of_death_raw": null,
-    "location_of_death": null,
-    "age_at_death": null,
-    "date_of_birth": null,
-    "date_of_birth_raw": null,
-    "obit_text": "",
-    "author": null,
-    "interment_location": null,
-    "entry_type": "obituary",
-    "source_report_year": 1927,
-    "page_number": 132,
-    "page_end": 132,
-    "obit_link": "https://usmalibrary.contentdm.oclc.org/digital/collection/aogreunion/id/17721",
-    "confidence": "low",
-    "confidence_notes": "Chunk text ends immediately after the name header on this continuation page; no obituary body, class year, cullum number, or death details were present in the provided text. Likely cullum ~5000s range (probably class of 1913-1915 based on roster listing 'HOEL S. BISHOP, JR' under the 1913 class heading on p.67). Needs the full page text/image (page 132 and following, likely into the next chunk file 1927_p121-180 or similar) to complete this record.",
-    "needs_vision": true
   }
 ]

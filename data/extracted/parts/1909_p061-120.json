@@ -362,31 +362,5 @@
     "confidence": "high",
     "confidence_notes": null,
     "needs_vision": false
-  },
-  {
-    "last_name": "Wheeler",
-    "first_name": "William",
-    "middle_name": "Baker",
-    "name_raw": "WILLIAM BAKER WHEELER",
-    "class_year": 1871,
-    "class_label": null,
-    "cullum_number": "2400",
-    "date_of_death": "1908-11-28",
-    "date_of_death_raw": "November 28th, 1908",
-    "location_of_death": "Gainesville, Florida",
-    "age_at_death": 61,
-    "date_of_birth": "1847-08-12",
-    "date_of_birth_raw": "August 12th, 1847",
-    "obit_text": "COLONEL WILLIAM BAKER WHEELER was born in Chaumont, New York, August 12th, 1847. His father, William Wheeler, moved to Marshalltown, Iowa, in 1854, and the subject of this sketch was educated in the schools of that town.\n\nCadet at the United States Military Academy, from July 1st, 1867, to June 12th, 1871, when he was graduated and promoted in the Army to Second Lieutenant Eighteenth Infantry. Served at Yorkville and Columbia, South Carolina until January 1877. Engaged in the delicate and trying duties incident to the suppression of the Klu Klux Klan movement and was so successful as to win the approval of that sterling soldier and upright man, Major General Ruger, who appointed him Aide-de-Camp. He also won the heart of Mrs. Annie Cornwall Smith, whom he married at Jacksonville, Florida, February 9th, 1878. In garrison at Atlanta, Georgia, July 1st, 1878, to April, 1879; on frontier duty at the Coal Banks and Cow Island, Montana, May to November, 1879; Fort Assiniboine, Montana, to May, 1883.\n\nPromoted First Lieutenant Eighteenth Infantry February 6th, 1882. Fort Maginnis, Montana, to September, 1883; Fort Assiniboine, Montana, to May, 1885; Fort Hays, Kansas, to September, 1889; Fort Clark, Texas, to March, 1890.\n\nPromoted Captain Eighteenth Infantry February 20th, 1891, while in command of Camp San Felippe, Del Rio, Texas. Engaged in the suppression of the Garza Revolution against Mexico. Served on the Rio Grande frontier until 1894; at Fort Sam Houston, Texas, until the outbreak of the Spanish-American War. Left San Francisco, in command of Co. \"E\" Eighteenth Infantry, with the Second Philippine expedition under Brigadier General Greene, June 14th, 1898; participated in the operations in front of Manila, from July 21st to August 13th, 1898, and in the battle of Malate and capture of Manila; commanded his company in the First Separate Independent Brigade in the expedition to Panay; participated in the capture of Iloilo, Jaro bridge and the City of Jaro; engaged in numerous engagements with Insurgents around Jaro, serving part of the time as Major, until broken in health he was sent home on sick leave, November, 1899, a complete physical wreck.\n\nThe American soldier has successfully accomplished many hard tasks but he has never faced more trying, disagreeable, [text continues beyond the extracted range]",
-    "author": null,
-    "interment_location": null,
-    "entry_type": "obituary",
-    "source_report_year": 1909,
-    "page_number": 128,
-    "page_end": 132,
-    "obit_link": "https://usmalibrary.contentdm.oclc.org/digital/collection/aogreunion/id/9127",
-    "confidence": "low",
-    "confidence_notes": "Entry begins on page 128 within this chunk's range but its obituary text continues past page 132, the last page available in this chunk (file truncates mid-sentence: '...he has never faced more trying, disagreeable,'). Full text should be completed from the next chunk covering later pages.",
-    "needs_vision": false
   }
 ]

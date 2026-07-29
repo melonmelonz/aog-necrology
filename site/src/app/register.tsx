@@ -385,12 +385,12 @@ function Detail({ row, record }: { row: IndexRow; record?: Memorial }) {
       <div className="source-line">
         <span>
           Annual Report of {record.source_report_year}
-          {record.page_number != null &&
-            `, p. ${record.page_number}${
-              record.page_end && record.page_end !== record.page_number
-                ? `–${record.page_end}`
-                : ""
-            }`}
+          {(() => {
+            const start = record.page_printed ?? record.page_number;
+            const end = record.page_printed_end ?? record.page_end;
+            if (start == null) return "";
+            return end != null && end !== start ? `, pp. ${start}–${end}` : `, p. ${start}`;
+          })()}
         </span>
         {record.obit_link && (
           <a href={record.obit_link} target="_blank" rel="noopener noreferrer">

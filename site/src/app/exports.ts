@@ -7,6 +7,8 @@
 // Everything is generated in the browser from records already loaded — no
 // dependencies, so it works on the fully static site.
 
+import { REPORT_DATES } from "./report-dates";
+
 /** A full record as stored in data/years/{year}.json (the complete schema). */
 export type Memorial = {
   id: string;
@@ -29,12 +31,44 @@ export type Memorial = {
   source_report_year: number;
   page_number: number | null;
   page_end: number | null;
+  page_printed: number | null;
+  page_printed_end: number | null;
   obit_link: string | null;
   confidence: string;
   needs_vision: boolean;
 };
 
 /* ---------- shared helpers ---------- */
+
+/** The pages as printed (for citations); PDF indices are the fallback. */
+function printedPages(m: Memorial): { start: number | null; end: number | null } {
+  const start = m.page_printed ?? m.page_number;
+  const end = m.page_printed_end ?? m.page_end;
+  return { start, end: end != null && end !== start ? end : null };
+}
+
+/** "p. 33" / "pp. 18–24" (AOG style: p./pp., en dash). */
+function pageCitation(m: Memorial): string {
+  const { start, end } = printedPages(m);
+  if (start == null) return "";
+  return end != null ? `pp. ${start}–${end}` : `p. ${start}`;
+}
+
+/** "June 14, 1872" when the reunion date is known, else the bare year. */
+function reportDate(m: Memorial): string {
+  return REPORT_DATES[m.source_report_year] ?? String(m.source_report_year);
+}
+
+/** Death-line copy edits per the AOG: no ordinals ("July 28th," -> "July
+ * 28,"), no spaces inside two-letter state abbreviations ("R. I." -> "R.I."). */
+function stripDateOrdinals(s: string): string {
+  return s.replace(/(\d{1,2})(?:st|nd|rd|th|d)\b/g, "$1");
+}
+function tightenAbbrevs(s: string): string {
+  return s.replace(/\b([NS])\. ([YJCHM])\.|\b([RPD])\. ([IC])\./g, (full, a, b, c, d) =>
+    a ? `${a}.${b}.` : `${c}.${d}.`,
+  );
+}
 
 function naturalName(m: {
   first_name?: string | null;
@@ -73,8 +107,8 @@ function factsLine(m: Memorial): string {
 
 function deathLine(m: Memorial): string {
   const bits: string[] = [];
-  if (m.date_of_death_raw) bits.push(`Died ${esc(m.date_of_death_raw)}`);
-  if (m.location_of_death) bits.push(`at ${esc(m.location_of_death)}`);
+  if (m.date_of_death_raw) bits.push(`Died ${esc(stripDateOrdinals(m.date_of_death_raw))}`);
+  if (m.location_of_death) bits.push(`at ${esc(tightenAbbrevs(m.location_of_death))}`);
   let line = bits.join(", ");
   if (m.age_at_death != null) line += `${line ? "" : "Died"}, aged ${m.age_at_death} years`;
   return line ? line + "." : "";
@@ -91,21 +125,23 @@ function memorialHTML(m: Memorial): string {
     : `<p class="mem-none">A death notice recorded in the annual report; no memorial was printed.</p>`;
 
   const source: string[] = [
-    `Annual Report of the Association of Graduates, ${m.source_report_year}`,
+    `Annual Report of the Association of Graduates, ${esc(reportDate(m))}`,
   ];
-  if (m.page_number != null) {
-    source[0] +=
-      m.page_end && m.page_end !== m.page_number
-        ? `, pp.&nbsp;${m.page_number}–${m.page_end}`
-        : `, p.&nbsp;${m.page_number}`;
-  }
+  const cite = pageCitation(m);
+  if (cite) source[0] += `, ${cite.replace(" ", "&nbsp;")}`;
+  source[0] += ".";
   source.push("U.S. Military Academy Library, Digital Collections.");
+
+  const interred = m.interment_location
+    ? `Interred at ${esc(tightenAbbrevs(m.interment_location))}${/[.]$/.test(m.interment_location) ? "" : "."}`
+    : "";
 
   return `
   <article class="mem">
     <h2 class="mem-name">${esc(naturalName(m))}</h2>
     ${factsLine(m) ? `<p class="mem-facts">${factsLine(m)}</p>` : ""}
     ${deathLine(m) ? `<p class="mem-death">${deathLine(m)}</p>` : ""}
+    ${interred ? `<p class="mem-death">${interred}</p>` : ""}
     <div class="mem-rule"></div>
     ${body}
     ${m.author ? `<p class="mem-author">— ${esc(m.author)}</p>` : ""}
@@ -326,18 +362,28 @@ function isBlockQuote(p: string): boolean {
   return OPEN_QUOTES.some((q) => t.startsWith(q)) && CLOSE_QUOTES.some((q) => t.endsWith(q));
 }
 
-/** The centred all-caps name heading: the as-printed name, else a built name. */
+/** The centred all-caps name heading, built from the structured name fields
+ * (no titles, ranks, or titular suffixes — AOG rule), keeping a generational
+ * suffix (Jr./Sr./III) when the as-printed name carries one, and never ending
+ * in a period. */
 function docxHeadingName(m: Memorial): string {
-  const base = (m.name_raw && m.name_raw.trim()) || naturalName(m);
-  return base.toUpperCase();
+  let base = naturalName(m) || (m.name_raw || "").trim();
+  const suffix = (m.name_raw || "").match(/,?\s*(JR|SR)\.?$|,?\s+(II|III|IV)$/i);
+  if (suffix && !/,?\s*(JR|SR)\.?$|,?\s+(II|III|IV)$/i.test(base)) {
+    const s = (suffix[1] || suffix[2]).toUpperCase();
+    base += s === "JR" || s === "SR" ? `, ${s}.` : ` ${s}`;
+  }
+  return base.toUpperCase().replace(/\.+$/, "");
 }
 
-/** "Died {date}, at {place}, aged {age} years." — omitting whatever is missing. */
+/** "Died {date}, at {place}, aged {age} years." — omitting whatever is
+ * missing; date ordinals dropped and state abbreviations tightened (AOG). */
 function docxDeathLine(m: Memorial): string {
-  const date = m.date_of_death_raw || m.date_of_death || "";
+  const date = stripDateOrdinals(m.date_of_death_raw || m.date_of_death || "");
   let line = "";
   if (date) line = `Died ${date}`;
-  if (m.location_of_death) line += line ? `, at ${m.location_of_death}` : `Died at ${m.location_of_death}`;
+  const place = m.location_of_death ? tightenAbbrevs(m.location_of_death) : "";
+  if (place) line += line ? `, at ${place}` : `Died at ${place}`;
   if (m.age_at_death != null) line += `${line ? "" : "Died"}, aged ${m.age_at_death} years`;
   if (!line) return "";
   return line.endsWith(".") ? line : line + "."; // avoid "Miss.." when a place ends in a period
@@ -382,41 +428,36 @@ export async function downloadMemorialDocx(record: Memorial): Promise<void> {
     );
   }
 
-  // 2. "Annual Report {year}   Pg {page}" — "Annual Report" italic only.
+  // 2. "Annual Report, June 14, 1872, p. 33." — "Annual Report" italic only;
+  //    full reunion date, printed page numbers, p./pp. (AOG bibliography style).
   const citation: Run[] = [
     new TextRun({ text: "Annual Report", italics: true }),
-    new TextRun({ text: ` ${record.source_report_year}` }),
+    new TextRun({ text: `, ${reportDate(record)}` }),
   ];
-  if (record.page_number != null) {
-    const pg =
-      record.page_end && record.page_end !== record.page_number
-        ? `${record.page_number}–${record.page_end}`
-        : `${record.page_number}`;
-    citation.push(new TextRun({ text: `       Pg ${pg}` }));
-  }
+  const cite = pageCitation(record);
+  citation.push(new TextRun({ text: cite ? `, ${cite}.` : "." }));
   children.push(new Paragraph({ children: citation }));
 
-  // 3. NAME — bold, centred, all-caps.
+  // 3. NAME — bold, centred, all-caps; no indent so centring is true.
   children.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      indent: { firstLine: 720 },
       children: [new TextRun({ text: docxHeadingName(record), bold: true })],
     }),
   );
 
-  // 4. "No. {cullum}  ⇥  CLASS OF {year}" — bold, centred; degrade if either absent.
+  // 4. "No. {cullum}  ⇥  Class of {year}" — bold, centred; degrade if either absent.
   const idRuns: Run[] = [];
   if (record.cullum_number) {
     idRuns.push(new TextRun({ text: `No. ${record.cullum_number} `, bold: true }));
     if (record.class_year != null) idRuns.push(new TextRun({ text: "\t", bold: true }));
   }
   if (record.class_year != null) {
-    idRuns.push(new TextRun({ text: `CLASS OF ${record.class_year}`, bold: true }));
+    idRuns.push(new TextRun({ text: `Class of ${record.class_year}`, bold: true }));
   }
   if (idRuns.length) {
     children.push(
-      new Paragraph({ alignment: AlignmentType.CENTER, indent: { firstLine: 720 }, children: idRuns }),
+      new Paragraph({ alignment: AlignmentType.CENTER, children: idRuns }),
     );
   }
 
@@ -427,6 +468,19 @@ export async function downloadMemorialDocx(record: Memorial): Promise<void> {
       new Paragraph({
         alignment: AlignmentType.CENTER,
         children: [new TextRun({ text: death, bold: true })],
+      }),
+    );
+  }
+
+  // 5b. "Interred at …." — bold, centred, when interment is known.
+  if (record.interment_location) {
+    const loc = tightenAbbrevs(record.interment_location);
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [
+          new TextRun({ text: `Interred at ${loc}${loc.endsWith(".") ? "" : "."}`, bold: true }),
+        ],
       }),
     );
   }
@@ -447,7 +501,6 @@ export async function downloadMemorialDocx(record: Memorial): Promise<void> {
     children.push(
       new Paragraph({
         alignment: AlignmentType.RIGHT,
-        indent: { firstLine: 720 },
         children: [new TextRun({ text: record.author })],
       }),
     );

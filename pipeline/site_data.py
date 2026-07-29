@@ -35,6 +35,7 @@ def index_row(r):
         "type": r.get("entry_type"),
         "year": r["source_report_year"],
         "page": r.get("page_number"),
+        "pp": r.get("page_printed"),
     }
 
 

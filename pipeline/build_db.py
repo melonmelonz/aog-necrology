@@ -13,9 +13,12 @@ import sqlite3
 import uuid
 from pathlib import Path
 
+from report_meta import printed_page
+
 ROOT = Path(__file__).resolve().parent.parent
 EXTRACTED = ROOT / "data" / "extracted"
 DIST = ROOT / "dist"
+REPORT_META = ROOT / "data" / "report_meta.json"
 
 COLUMNS = [
     "id", "last_name", "first_name", "middle_name", "name_raw",
@@ -23,12 +26,15 @@ COLUMNS = [
     "date_of_death", "date_of_death_raw", "location_of_death", "age_at_death",
     "date_of_birth", "date_of_birth_raw", "interment_location",
     "entry_type", "obit_text", "author",
-    "source_report_year", "page_number", "page_end", "obit_link",
+    "source_report_year", "page_number", "page_end",
+    "page_printed", "page_printed_end", "obit_link",
     "source_item_id", "status", "confidence", "confidence_notes", "needs_vision",
 ]
 
 
 def load_records():
+    meta = (json.loads(REPORT_META.read_text(encoding="utf-8"))
+            if REPORT_META.exists() else {})
     records = []
     for path in sorted(EXTRACTED.glob("*.json")):
         year_records = json.loads(path.read_text(encoding="utf-8"))
@@ -39,6 +45,11 @@ def load_records():
             # stable id: derived from source, so rebuilds don't churn ids
             key = f"{r.get('source_report_year')}|{r.get('page_number')}|{r.get('cullum_number')}|{r.get('last_name')}|{r.get('first_name')}"
             r["id"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "aog-necrology:" + key))
+            # the page number PRINTED on the page (citations) vs the PDF
+            # index in page_number (links); see pipeline/report_meta.py
+            ym = meta.get(str(r.get("source_report_year")), {})
+            r["page_printed"] = printed_page(ym, r.get("page_number"))
+            r["page_printed_end"] = printed_page(ym, r.get("page_end"))
             records.append(r)
     return records
 
@@ -49,7 +60,8 @@ def build_sqlite(records):
     con = sqlite3.connect(db_path)
     cols_sql = ", ".join(f"{c} TEXT" if c not in
                          ("class_year", "age_at_death", "source_report_year",
-                          "page_number", "page_end")
+                          "page_number", "page_end",
+                          "page_printed", "page_printed_end")
                          else f"{c} INTEGER" for c in COLUMNS)
     con.execute(f"CREATE TABLE entries ({cols_sql}, PRIMARY KEY (id))")
     con.executemany(

@@ -86,7 +86,17 @@ every other in-scope entry in the chunk rather than abandoning the batch.
 
 `obit_link` and `page_number` come from the page record where the entry
 starts. Multi-page obituaries: concatenate text across pages, dropping
-running headers/footers and page numbers.
+running headers/footers and page numbers. (`page_number` is the PDF page
+index; the number printed on the page is derived downstream from
+`data/report_meta.json` — see `pipeline/report_meta.py`.)
+
+**The death line is NOT part of obit_text.** The printed line under the
+header ("Died June 10, 1876, at Woodville, Va., aged 79." — or, in 1870,
+the name-first notice sentence) duplicates `date_of_death_raw` /
+`location_of_death` / `age_at_death` and must go into those fields only;
+starting obit_text with it makes every rendered memorial say it twice.
+Likewise a closing signature line that just repeats `author` stays out of
+obit_text. (`pipeline/normalize.py` strips these shapes as a backstop.)
 
 ## Light corrections (obit_text and fields)
 
@@ -102,6 +112,11 @@ running headers/footers and page numbers.
 - Do NOT modernize spelling, grammar, or word choice. Do NOT paraphrase,
   summarize, or omit text. When the intended reading is not obvious, keep
   the OCR as-is and lower `confidence`.
+- After extraction, `pipeline/normalize.py` applies the AOG's documented
+  house style (see `pipeline/house-style.md`) to the part files — a fixed,
+  reproducible rule set requested by the client (spaced abbreviations,
+  archaic spellings, ordinals, etc.). Extractors should NOT try to apply
+  those rules themselves; transcribe faithfully and let the script do it.
 
 ## Confidence guide
 

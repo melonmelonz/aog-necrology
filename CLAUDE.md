@@ -27,6 +27,9 @@ pipeline/            the data pipeline (Python) + the extraction workflow (JS)
   extraction-spec.md   THE contract for what a record is — agents must follow it
   extract.workflow.js  Claude Code workflow: one subagent per chunk (see below)
   todo.py              prints chunks still needing extraction (resume helper)
+  normalize.py         apply AOG house style to parts (rules: house-style.md)
+  house-style.md       the client's documented correction rules (J. Joyce)
+  report_meta.py       derive reunion dates + printed-page anchor maps from OCR
   merge.py             fold data/extracted/parts/*.json into per-year files
   build_db.py          compile per-year files -> dist/necrology.{sqlite,csv,json}
   site_data.py         split dist/necrology.json -> site/public/data/* for the site
@@ -64,8 +67,11 @@ Everything downstream of extraction is deterministic and cheap. After ANY
 extraction batch, the refresh is just:
 
 ```bash
-python pipeline/merge.py && python pipeline/build_db.py && python pipeline/site_data.py
+python pipeline/normalize.py --apply && python pipeline/merge.py && python pipeline/build_db.py && python pipeline/site_data.py
 ```
+
+(`normalize.py` is idempotent — re-running it on already-normalized parts is
+a no-op, so it's safe to include every time.)
 
 Record IDs are `uuid5` derived from source fields, so rebuilds don't churn IDs.
 
@@ -148,6 +154,10 @@ focus visible, reduced-motion respected.
 - Never hand-edit generated files (`dist/*`, `site/public/data/*`,
   `data/extracted/{year}.json`) — regenerate them.
 - Never paraphrase obituary text anywhere; the value is faithful transcription.
+  The one sanctioned layer on top is `pipeline/normalize.py` — the AOG's
+  documented house-style rules (Kit's decision, 2026-07-29, from the
+  J. Joyce review). Any style change beyond `house-style.md` needs a new
+  rule there, never an ad-hoc edit; the scans remain the fidelity anchor.
 - Commit messages: what changed and why; co-author trailer if AI-assisted.
 - **Git/GitHub is agent-run end to end** (per Kit, 2026-07-09): the agent
   creates the branch, commits, pushes, opens the PR (`gh pr create` —

@@ -87,8 +87,8 @@ TEXT_RULES = [
     ("Emmettsburg", re.compile(r"\bEmmettsburg\b"), "Emmitsburg"),
     ("Cherubusco", re.compile(r"\bCherubusco\b"), "Churubusco"),
     # -- war/battle capitalization (battle only before a proper noun)
-    ("Mexican War", re.compile(r"\bMexican war\b"), "Mexican War"),
-    ("Civil War", re.compile(r"\bCivil war\b"), "Civil War"),
+    ("Mexican War", re.compile(r"\b[Mm]exican war\b"), "Mexican War"),
+    ("Civil War", re.compile(r"\b[Cc]ivil war\b"), "Civil War"),
     ("Battle of", re.compile(r"\bbattle(s)? of (?=[A-Z])"), r"Battle\1 of "),
     # -- spaced ellipsis: ". . . ." -> "....", ". . ." -> "..."
     ("ellipsis", re.compile(r"\.(?: \.){2,}"), _dots),

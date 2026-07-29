@@ -45,7 +45,8 @@ Fort(ress) Munroe→Monroe · Emmettsburg→Emmitsburg · Cherubusco→Churubusc
 NOT applied: insured→ensured (real-word collision; Jay's was a one-off edit).
 
 ### Capitalization
-- `Mexican war` → `Mexican War`; `Civil war` → `Civil War`.
+- `Mexican war` → `Mexican War`; `Civil war` → `Civil War` (either word
+  lowercase — the reports print "the civil war" too).
 - `battle(s) of ` → `Battle(s) of ` only when the next word is capitalized
   ("battle of Cerro Gordo" yes; "a battle of wits" untouched).
 - ALL-CAPS openings ("MAJOR B. F. CHAMBERLAIN was born…") are title-cased,

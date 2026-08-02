@@ -115,13 +115,12 @@ function deathLine(m: Memorial): string {
 }
 
 function memorialHTML(m: Memorial): string {
-  const paras = (m.obit_text || "")
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const blocks = quoteBlocks(obitParagraphs(m.obit_text || ""));
 
-  const body = paras.length
-    ? `<div class="mem-body">${paras.map((p) => `<p>${esc(p)}</p>`).join("")}</div>`
+  const body = blocks.length
+    ? `<div class="mem-body">${blocks
+        .map((b) => `<p${b.quote ? ' class="mem-quote"' : ""}>${esc(b.text)}</p>`)
+        .join("")}</div>`
     : `<p class="mem-none">A death notice recorded in the annual report; no memorial was printed.</p>`;
 
   const source: string[] = [
@@ -191,6 +190,7 @@ function printDocument(memorials: Memorial[], heading: string, sub: string): str
   .mem-rule { width: 2.2rem; border-top: 1px solid #b4b5ae; margin: 1rem auto 1.3rem; }
   .mem-body p { text-indent: 1.5em; margin: 0 0 0.35rem; text-align: justify; }
   .mem-body p:first-child { text-indent: 0; }
+  .mem-body p.mem-quote { margin: 0.3rem 1.5em 0.55rem; text-indent: 0; }
   .mem-none { text-align: center; font-style: italic; color: #697079; }
   .mem-author { text-align: right; font-variant: small-caps; letter-spacing: 0.1em; margin: 1.1rem 0 0; color: #20242a; }
   .mem-source { margin: 1.4rem 0 0; padding-top: 0.6rem; border-top: 1px solid #cbccc6; font-size: 0.8rem; color: #697079; text-align: center; }
@@ -351,15 +351,77 @@ function obitParagraphs(text: string): string[] {
     .filter(Boolean);
 }
 
-// A paragraph that opens AND closes with a double quote is treated as a wholly
-// quoted passage and indented like the specimen's block quotes. The length guard
-// keeps short inline quips (which never stand alone as a paragraph here) flat.
+// Quoted passages are typeset as indented blocks, the way the reports set
+// them. Three shapes (sized against the corpus):
+//   1. a wholly quoted paragraph — opens AND closes with a quote (1,148);
+//   2. a multi-paragraph quote — opens with a quote, and the closing quote
+//      arrives at the end of a later paragraph. Continuation paragraphs must
+//      re-open with a quote (the period convention), and the closer must
+//      re-open or be a clean bare continuation (no quote characters other
+//      than its final close) — otherwise narration that merely ends in a
+//      short inline quote ("Reveille.") would be swallowed into the block.
+//      A 6-paragraph cap protects against OCR-lost closing quotes;
+//   3. a quote opening mid-paragraph after ":" or "," and running to the
+//      paragraph's end ("...issued the following order: \"...\"") — split
+//      into flat narration + an indented quote block (941).
+// Length guards keep short inline quips flat.
 const OPEN_QUOTES = ['"', "“"]; //  "  “
 const CLOSE_QUOTES = ['"', "”"]; //  "  ”
-function isBlockQuote(p: string): boolean {
-  const t = p.trim();
-  if (t.length < 80) return false;
-  return OPEN_QUOTES.some((q) => t.startsWith(q)) && CLOSE_QUOTES.some((q) => t.endsWith(q));
+const QUOTE_RUN_CAP = 6;
+const startsQuote = (t: string) => OPEN_QUOTES.some((q) => t.startsWith(q));
+const endsQuote = (t: string) => CLOSE_QUOTES.some((q) => t.endsWith(q));
+
+type BodyPara = { text: string; quote: boolean };
+
+function quoteBlocks(paras: string[]): BodyPara[] {
+  const out: BodyPara[] = [];
+  let i = 0;
+  while (i < paras.length) {
+    const t = paras[i].trim();
+    // 1. wholly quoted paragraph
+    if (t.length >= 80 && startsQuote(t) && endsQuote(t)) {
+      out.push({ text: t, quote: true });
+      i++;
+      continue;
+    }
+    // 2. multi-paragraph quote run
+    if (t.length >= 80 && startsQuote(t) && !endsQuote(t)) {
+      let closed = -1;
+      for (let j = i + 1; j < Math.min(i + QUOTE_RUN_CAP, paras.length); j++) {
+        const tj = paras[j].trim();
+        if (endsQuote(tj)) {
+          // the closer must re-open the quote, or carry no quote characters
+          // besides its final close (a clean bare continuation)
+          if (startsQuote(tj) || !/["“”]/.test(tj.slice(0, -1))) closed = j;
+          break;
+        }
+        // continuation paragraphs must re-open the quote
+        if (!startsQuote(tj)) break;
+      }
+      if (closed > i) {
+        for (let k = i; k <= closed; k++) out.push({ text: paras[k].trim(), quote: true });
+        i = closed + 1;
+        continue;
+      }
+    }
+    // 3. quote opening mid-paragraph after ":" or "," and running to the end
+    if (!startsQuote(t) && endsQuote(t)) {
+      const openers = [...t.matchAll(/[:,]\s+(["“])/g)];
+      const m = openers.pop();
+      if (m && m.index !== undefined) {
+        const qStart = t.indexOf(m[1], m.index);
+        if (t.length - qStart >= 90) {
+          out.push({ text: t.slice(0, qStart).trimEnd(), quote: false });
+          out.push({ text: t.slice(qStart), quote: true });
+          i++;
+          continue;
+        }
+      }
+    }
+    out.push({ text: t, quote: false });
+    i++;
+  }
+  return out;
 }
 
 /** The centred all-caps name heading, built from the structured name fields
@@ -485,13 +547,13 @@ export async function downloadMemorialDocx(record: Memorial): Promise<void> {
     );
   }
 
-  // 6+. Obituary body — justified; wholly-quoted paragraphs indented as block quotes.
-  for (const p of obitParagraphs(record.obit_text)) {
+  // 6+. Obituary body — justified; quoted passages indented as block quotes.
+  for (const bp of quoteBlocks(obitParagraphs(record.obit_text))) {
     children.push(
       new Paragraph({
         alignment: AlignmentType.BOTH,
-        indent: isBlockQuote(p) ? { left: 720, right: 720 } : undefined,
-        children: [new TextRun({ text: p })],
+        indent: bp.quote ? { left: 720, right: 720 } : undefined,
+        children: [new TextRun({ text: bp.text })],
       }),
     );
   }

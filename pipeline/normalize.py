@@ -101,6 +101,8 @@ FIELD_RULES = [r for r in TEXT_RULES if r[0].startswith("abbrev")]
 
 SMALL_WORDS = {"OF", "THE", "AND"}
 KEEP_AS_IS = {"I", "A", "II", "III", "IV"}
+# an abbreviated title/ordinal that may precede a caps name run
+HONORIFIC = re.compile(r"\d{1,3}(?:st|nd|rd|th)|[A-Z][A-Za-z]{1,9}\.")
 SUFFIX_MAP = {"JR": "Jr", "SR": "Sr"}
 MAX_RUN = 10  # a rank + name never exceeds this; longer runs are reported
 
@@ -139,30 +141,68 @@ def _convert_token(tok, first):
     # convert letter spans, preserving punctuation and hyphens
     return re.sub(r"[A-Za-z']+", lambda m: _title_word(m.group(0)), tok)
 
-def decap_opening(text):
+def decap_opening(text, require_lower_follow=False):
     """Title-case a leading run of ALL-CAPS tokens ("MAJOR B. F. CHAMBERLAIN
     was born" -> "Major B. F. Chamberlain was born"). Returns (text, status)
-    where status is None (no run), 'converted', or 'skipped-long-run'."""
+    where status is None (no run), 'converted', or 'skipped-long-run'.
+
+    With require_lower_follow (used for non-first paragraphs, where the
+    print restarts the name in caps at each section: "Lieut. HENELY was
+    aided..."), the run must be followed by a lowercase word - so quoted
+    letterheads ("HEADQUARTERS, DEPARTMENT OF THE MISSOURI,") are left
+    exactly as printed."""
     m = re.match(r"\s*", text)
     lead, rest = text[:m.end()], text[m.end():]
     tokens = rest.split(" ")
+    # the caps run may follow short honorifics ("Lieut. HENELY was aided",
+    # "Bvt. Maj. GEN. SMITH...") - skip up to 3 abbreviated-title tokens
+    skip = 0
+    while (skip < min(3, len(tokens))
+           and HONORIFIC.fullmatch(tokens[skip] or "")
+           and skip + 1 < len(tokens) and _caps_token(tokens[skip + 1])):
+        skip += 1
     run = 0
-    for tok in tokens:
+    for tok in tokens[skip:]:
         if tok and _caps_token(tok):
             run += 1
         else:
             break
+    body = tokens[skip:skip + run]
     # require at least one multi-letter caps word (skip bare "I did..." etc.)
     if run == 0 or not any(
             len(t.strip(".,;:")) > 1 and t.strip(".,;:") not in KEEP_AS_IS
-            for t in tokens[:run]):
+            for t in body):
+        return text, None
+    if require_lower_follow and not (
+            skip + run < len(tokens) and re.match(r"[a-z]", tokens[skip + run])):
         return text, None
     if run > MAX_RUN:
         return text, "skipped-long-run"
-    conv = [_convert_token(t, i == 0) for i, t in enumerate(tokens[:run])]
-    if conv == tokens[:run]:
+    conv = [_convert_token(t, skip == 0 and i == 0) for i, t in enumerate(body)]
+    if conv == body:
         return text, None
-    return lead + " ".join(conv + tokens[run:]), "converted"
+    return (lead + " ".join(tokens[:skip] + conv + tokens[skip + run:]),
+            "converted")
+
+def decap_all_paragraphs(text):
+    """Apply decap_opening to every paragraph: the first with the original
+    rule, later ones with the lowercase-follower guard. Returns
+    (text, n_converted, n_skipped, samples) where samples pair each
+    conversion's before/after opening."""
+    parts = re.split(r"(\n\s*\n)", text)
+    converted, skipped, samples = 0, 0, []
+    for idx in range(0, len(parts), 2):
+        seg = parts[idx]
+        if not seg.strip():
+            continue
+        new, status = decap_opening(seg, require_lower_follow=(idx > 0))
+        if status == "converted":
+            converted += 1
+            samples.append((seg[:90], new[:90]))
+            parts[idx] = new
+        elif status == "skipped-long-run":
+            skipped += 1
+    return "".join(parts), converted, skipped, samples
 
 # ------------------------------------- duplicated death-line strip rules --
 
@@ -291,13 +331,15 @@ def process_file(path, occ, rec_hits, logs):
                 logs["author"].append(f"{key}: {text.rstrip().splitlines()[-1][:80]}")
                 text = new
 
-            new, status = decap_opening(text)
-            if status == "converted":
+            new, n_conv, n_skip, samples = decap_all_paragraphs(text)
+            if n_conv:
                 touched.add("decap opening")
-                logs["decap"].append(f"{key}\n  - {text[:90]!r}\n  + {new[:90]!r}")
+                for before, after in samples:
+                    logs["decap"].append(f"{key}\n  - {before!r}\n  + {after!r}")
                 text = new
-            elif status == "skipped-long-run":
-                logs["skipped"].append(f"{key}: caps run > {MAX_RUN} tokens")
+            if n_skip:
+                logs["skipped"].append(
+                    f"{key}: {n_skip} caps run(s) > {MAX_RUN} tokens")
 
             text = apply_rules(text, TEXT_RULES, occ, touched)
             if text != rec["obit_text"]:

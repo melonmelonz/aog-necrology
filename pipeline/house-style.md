@@ -52,7 +52,11 @@ NOT applied: insured→ensured (real-word collision; Jay's was a one-off edit).
 - ALL-CAPS openings ("MAJOR B. F. CHAMBERLAIN was born…") are title-cased,
   preserving initials, hyphenated ranks, Mc/Mac/O' surnames, and lowercasing
   of/the/and inside the run. Runs longer than 10 tokens are skipped and
-  reported.
+  reported. The same applies at the start of every LATER paragraph — the
+  print restarts the name in caps at each memorial section ("Lieut. HENELY
+  was aided…") — but there the run must be followed by a lowercase word, so
+  quoted letterheads ("HEADQUARTERS, DEPARTMENT OF THE MISSOURI,") stay
+  exactly as printed.
 
 ### Punctuation
 - Spaced ellipses `. . . .` → `....`, `. . .` → `...`.

@@ -92,6 +92,33 @@ missing Cullum numbers — all fixed), the transcriptions themselves came
 back **clean**. Each 1870 record now carries a note that the AOG flagged
 the volume and when it was proofed.
 
+## Addendum — from the follow-up review (August 2026)
+
+Responding to the three items your reviewer caught:
+
+- **Quote indentation in the Word documents.** Nothing had regressed, but he
+  was right that it was incomplete: the old logic only indented a quote that
+  filled a whole paragraph. The generator now also sets off quotes that open
+  mid-paragraph after a colon ("…issued the following order: '…'" — the
+  common 1879 form, ~900 across the register) and quotations that run across
+  several paragraphs (~175 memorials), while narration that merely ends in a
+  short quoted phrase stays flat.
+- **Rhett (1879) interment.** Restored — "Interred at Loudon Park Cemetery,
+  Baltimore, Maryland." It was one of Jay's edits made before Track Changes
+  was switched on, so our first pass missed it. All ten documents were
+  re-swept for similar untracked data; Rhett's was the only one.
+- **Henely (1879) mid-document HENELY.** The reports restart the name in
+  capitals at each section of a memorial. That convention is now normalized
+  register-wide — 109 further section openings across 40 report years
+  ("Lieut. HENELY was aided…" → "Lieut. Henely was aided…"), while quoted
+  military letterheads ("HEADQUARTERS, DEPARTMENT OF THE MISSOURI,") stay
+  exactly as printed.
+- **Bonus find:** the sweep surfaced 16 memorials (mostly the 1898 war dead
+  in the 1899 report) whose text still carried a stray copy of the printed
+  header block ("No. 3840. CLASS OF 1898. Killed…"); all cleaned.
+- Jay's conflicting edits on two memorials: per your reviewer's call, our
+  versions stand.
+
 ## Deliberately not done (for discussion)
 
 - **Personal comma preferences** — per your note, left for individual

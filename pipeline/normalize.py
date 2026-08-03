@@ -33,6 +33,55 @@ def _despatch(m):
     s = m.group(0)
     return s.replace("espatch", "ispatch").replace("ESPATCH", "ISPATCH")
 
+def _deglyph_digits(s):
+    """OCR letter-for-digit fixes: I/l/i/| -> 1, o/O -> 0."""
+    return (s.replace("I", "1").replace("l", "1").replace("i", "1")
+             .replace("|", "1").replace("o", "0").replace("O", "0"))
+
+def _fix_year(m):
+    """'I898'/'i873'/'19o5' -> digits, only when the result is a plausible
+    year (1600-1941 - colonial ancestry passages reach the 1630s). The
+    token is standalone and made only of digits and the confusable
+    letters; anything else never matches. Tokens after 'No.' are street
+    or Cullum numbers, not years."""
+    tok = m.group(1)
+    if re.search(r"No\.\s*$", m.string[:m.start()]):
+        return tok
+    digits = _deglyph_digits(tok)
+    if digits != tok and digits.isdigit() and 1600 <= int(digits) <= 1941:
+        return digits
+    return tok
+
+def _valid_ordinal(d, suffix):
+    if not suffix:
+        return True
+    if d % 10 == 1 and d != 11:
+        return suffix == "st"
+    if d % 10 == 2 and d != 12:
+        return suffix == "nd"
+    if d % 10 == 3 and d != 13:
+        return suffix == "rd"
+    return suffix == "th"
+
+def _fix_day(m):
+    """'October io,' / 'July Io,' / 'September i8th,' -> real day numbers
+    (1-31) after a month name; an ordinal suffix must still fit the fixed
+    number ('Ith' would give the invalid '1th' and is left alone).
+
+    Tokens that are only I/i (deglyphing to 1 or 11) collide with prose -
+    'May I, then, be permitted' - and with roman numerals, so they are
+    fixed only when a year follows the comma ('July I, 1898') or an
+    ordinal suffix disambiguates ('May Ist,' can only be a date)."""
+    tok, suffix = m.group(2), m.group(3) or ""
+    digits = _deglyph_digits(tok)
+    if not (digits != tok and digits.isdigit() and 1 <= int(digits) <= 31
+            and _valid_ordinal(int(digits), suffix)):
+        return m.group(0)
+    if not suffix and re.fullmatch(r"[Iil]{1,2}", tok) and not re.match(
+            r"\s*[Ii1|][789][\dIliOo|]{2}", m.string[m.end():]):
+        return m.group(0)
+    return f"{m.group(1)} {digits}{suffix}{m.group(4)}"
+
 def _ordinal(m):
     n = m.group(1)
     return n + ("nd" if n.endswith("2") else "rd")
@@ -58,6 +107,16 @@ TEXT_RULES = [
     ("abbrev degrees", re.compile(
         r"\b(A\. B|A\. M|D\. D|M\. D|LL\. D)\.(?=[,;:)\]]|\s+[a-z])"),
         lambda m: m.group(1).replace(". ", ".") + "."),
+    # -- OCR digit garble in dates: years ("I898", "19o5") and day numbers
+    #    after a month name ("October io,", "September i8th,"). The
+    #    lookaheads demand at least one confusable letter, so clean dates
+    #    never match; the fix functions enforce plausible ranges.
+    ("year deglyph", re.compile(
+        r"(?<![A-Za-z0-9])(?=[\dIliOo|]{0,3}[IliOo|])"
+        r"([Il1i|][\dIliOo|]{3})(?![A-Za-z0-9])"), _fix_year),
+    ("day deglyph", re.compile(
+        rf"\b({MONTHS})\s+(?=\d?[IliOo])([\dIliOo]{{1,2}})"
+        rf"(st|nd|rd|th)?(\s*,)"), _fix_day),
     # -- month-comma-year: "August, 1853" -> "August 1853"
     ("month-comma", re.compile(rf"\b({MONTHS}),\s+(1[789]\d\d)\b"), r"\1 \2"),
     # -- ordinals: 2d/3d/22d/23d/... -> 2nd/3rd/22nd/23rd (never 12d/13d)
@@ -296,7 +355,20 @@ def strip_author_trail(rec):
 
 def apply_rules(text, rules, occ_counter, rec_rules):
     for name, rx, repl in rules:
-        text, n = rx.subn(repl, text)
+        if callable(repl):
+            # count only real changes - guard-rejecting functions return the
+            # match unchanged and must not register as occurrences (they
+            # would report forever and fake non-idempotence)
+            changed = [0]
+            def wrapped(m, _repl=repl, _c=changed):
+                out = _repl(m)
+                if out != m.group(0):
+                    _c[0] += 1
+                return out
+            text = rx.sub(wrapped, text)
+            n = changed[0]
+        else:
+            text, n = rx.subn(repl, text)
         if n:
             occ_counter[name] += n
             rec_rules.add(name)

@@ -435,7 +435,9 @@ function docxHeadingName(m: Memorial): string {
     const s = (suffix[1] || suffix[2]).toUpperCase();
     base += s === "JR" || s === "SR" ? `, ${s}.` : ` ${s}`;
   }
-  return base.toUpperCase().replace(/\.+$/, "");
+  const up = base.toUpperCase();
+  // no period after the name — but Jr./Sr. keep theirs
+  return /(?:JR|SR)\.$/.test(up) ? up : up.replace(/\.+$/, "");
 }
 
 /** "Died {date}, at {place}, aged {age} years." — omitting whatever is

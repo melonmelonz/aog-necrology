@@ -71,7 +71,8 @@ def main():
 
     # Full-database downloads served straight from the static site.
     DOWNLOAD.mkdir(parents=True, exist_ok=True)
-    for name in ("necrology.sqlite", "necrology.csv", "necrology.json"):
+    for name in ("necrology.sqlite", "necrology.csv", "necrology.json",
+                 "aog-import.csv"):
         src = DIST / name
         if src.exists():
             shutil.copy2(src, DOWNLOAD / name)

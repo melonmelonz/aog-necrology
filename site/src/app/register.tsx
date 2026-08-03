@@ -47,6 +47,7 @@ export default function Register() {
   const [query, setQuery] = useState("");
   const [entryType, setEntryType] = useState("all");
   const [reportYear, setReportYear] = useState("all");
+  const [classYear, setClassYear] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [yearCache, setYearCache] = useState<Record<number, Record<string, Memorial>>>({});
   const [busy, setBusy] = useState(false);
@@ -75,12 +76,23 @@ export default function Register() {
     [index],
   );
 
+  const classYears = useMemo(
+    () =>
+      index
+        ? [...new Set(index.map((r) => r.cls).filter((c): c is number => c != null))].sort(
+            (a, b) => a - b,
+          )
+        : [],
+    [index],
+  );
+
   const matches = useMemo(() => {
     if (!index) return [];
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     return index.filter((r) => {
       if (entryType !== "all" && r.type !== entryType) return false;
       if (reportYear !== "all" && r.year !== Number(reportYear)) return false;
+      if (classYear !== "all" && r.cls !== Number(classYear)) return false;
       if (!terms.length) return true;
       const hay = [r.ln, r.fn, r.mn, r.raw, r.cul, classOf(r), r.dod, r.dodr, r.loc, r.year]
         .filter(Boolean)
@@ -88,11 +100,12 @@ export default function Register() {
         .toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [index, query, entryType, reportYear]);
+  }, [index, query, entryType, reportYear, classYear]);
 
   const label = [
     "aog-necrology",
     reportYear !== "all" ? reportYear : null,
+    classYear !== "all" ? `class-${classYear}` : null,
     entryType !== "all" ? entryType : null,
     query.trim() ? query.trim().slice(0, 24) : null,
   ]
@@ -219,6 +232,17 @@ export default function Register() {
             <select value={reportYear} onChange={(e) => setReportYear(e.target.value)}>
               <option value="all">All</option>
               {reportYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Class year
+            <select value={classYear} onChange={(e) => setClassYear(e.target.value)}>
+              <option value="all">All</option>
+              {classYears.map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>

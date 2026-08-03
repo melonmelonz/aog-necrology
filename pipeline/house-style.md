@@ -29,6 +29,15 @@ Run it after any new extraction batch, before `merge.py`.
   punctuation or a lowercase word (same initials hazard).
 
 ### Dates
+- OCR digit garble deglyphed (I/l/i/| → 1, o/O → 0), tightly guarded:
+  standalone 4-character year tokens only when the result is a plausible
+  year 1700–1941 (`I898` → `1898`, `19o5` → `1905`); day numbers directly
+  after a month name and before a comma, only when the result is 1–31 and
+  any ordinal suffix still fits (`October io,` → `October 10,`,
+  `September ist,` → `September 1st,` — but `Ith` stays, since `1th` is
+  not a word). Tokens containing any other letter never match; pure-I/i
+  tokens (which collide with "May I," prose and roman numerals) are fixed
+  only when a year follows the comma.
 - Month-comma-year: `August, 1853` → `August 1853`.
 - Ordinal contractions: `2d/3d/22d/23d/…` → `2nd/3rd/22nd/23rd/…` (never
   `12d/13d`, which would be `12th/13th`). Applies everywhere, including

@@ -32,6 +32,8 @@ pipeline/            the data pipeline (Python) + the extraction workflow (JS)
   report_meta.py       derive reunion dates + printed-page anchor maps from OCR
   merge.py             fold data/extracted/parts/*.json into per-year files
   build_db.py          compile per-year files -> dist/necrology.{sqlite,csv,json}
+  aog_export.py        build dist/aog-import.csv (AOG database import: their
+                       cullum-classyear key + HTML `note` column per Desrae)
   site_data.py         split dist/necrology.json -> site/public/data/* for the site
   status.py            harvest/extraction progress report
 db/schema.sql        Postgres/Supabase schema (FTS, RLS) for a future hosted DB
@@ -67,7 +69,7 @@ Everything downstream of extraction is deterministic and cheap. After ANY
 extraction batch, the refresh is just:
 
 ```bash
-python pipeline/normalize.py --apply && python pipeline/merge.py && python pipeline/build_db.py && python pipeline/site_data.py
+python pipeline/normalize.py --apply && python pipeline/merge.py && python pipeline/build_db.py && python pipeline/aog_export.py && python pipeline/site_data.py
 ```
 
 (`normalize.py` is idempotent — re-running it on already-normalized parts is
@@ -187,7 +189,7 @@ chunk (`_p001-060`) may still be in `todo.py`. 1870 is a hand-checked pilot.
 3. `Workflow({ scriptPath: "<abs>/pipeline/extract.workflow.js",
    args: { root: "<AOG_ROOT>", chunks: <slice> } })`
    (agents run on sonnet; small waves bound session-limit blast radius).
-4. `python pipeline/merge.py && python pipeline/build_db.py && python pipeline/site_data.py`
+4. `python pipeline/merge.py && python pipeline/build_db.py && python pipeline/aog_export.py && python pipeline/site_data.py`
 5. `git add -A && git commit && git push` → live site auto-refreshes.
 When `todo.py --count` shows 0 remaining, run a QA pass for chunks that returned
 0 records but whose text contains death content (missed obits vs. correctly-

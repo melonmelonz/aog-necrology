@@ -206,8 +206,14 @@ def main():
             else:
                 n_key += 1
             note = build_note(r, report_dates)
-            assert "\n" not in note and "\r" not in note
             row["note"] = note
+            # every cell single-lined - Excel shatters newline-bearing
+            # cells that pass its 32,767-character limit into extra rows
+            for k, v in row.items():
+                if isinstance(v, str) and ("\n" in v or "\r" in v):
+                    row[k] = " ".join(v.split())
+            assert not any(isinstance(v, str) and ("\n" in v or "\r" in v)
+                           for v in row.values())
             w.writerow(row)
 
     print(f"wrote {out}: {len(records)} rows")

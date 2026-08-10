@@ -460,6 +460,10 @@ function Deposit({
           <span className="fmt">JSON</span>
           <span className="desc">Structured data for developers</span>
         </a>
+        <a className="deposit-card" href="download/aog-import.csv" download>
+          <span className="fmt">AOG import</span>
+          <span className="desc">For the Association&rsquo;s database — Cullum-class key, formatted article HTML</span>
+        </a>
       </div>
 
       <button

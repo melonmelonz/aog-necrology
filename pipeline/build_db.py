@@ -91,10 +91,18 @@ def main():
     (DIST / "necrology.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    # CSV cells are single-lined for spreadsheet apps: Excel shatters
+    # over-32,767-character cells that contain newlines into extra rows
+    # (the famous generals' memorials run to 120k+ characters). JSON and
+    # SQLite keep the real paragraph breaks - they are the fidelity formats.
     with (DIST / "necrology.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=COLUMNS, extrasaction="ignore")
         w.writeheader()
-        w.writerows(records)
+        for r in records:
+            row = dict(r)
+            if row.get("obit_text"):
+                row["obit_text"] = " ".join(row["obit_text"].split())
+            w.writerow(row)
 
     db = build_sqlite(records)
 
